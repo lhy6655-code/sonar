@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -18,6 +18,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+      - name: Apply sonar.patch if present
+        run: |
+          if [ -f sonar.patch ]; then
+            python3 .github/apply.py sonar.patch index.html
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git rm -q sonar.patch
+            git add index.html
+            git commit -q -m "Apply sonar.patch"
+            git push
+          fi
       - name: Build site and icons
         run: |
           mkdir -p _site
