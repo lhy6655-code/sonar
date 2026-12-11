@@ -74,6 +74,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke
 #fav .fv i{font-style:normal;font-size:8px;line-height:9px;height:9px;letter-spacing:4px;margin-right:-4px;color:var(--mu)}
 #fav .fv svg{width:19px;height:19px}
 #fav.min .fv{display:none}
+.frow{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 16px}.dlg .frow input[type=number]{flex:1;width:auto;min-width:0}
+.dlg .frow input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--ac);flex:none}.dlg .frow input[type=color]{width:44px;height:34px;padding:2px;flex:none}
 @media (max-width:600px){#fav .fv{width:30px}}
 .cir{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 3px;border:1.3px solid currentColor;border-radius:9px;font-size:10px;line-height:1;vertical-align:middle}
 .pill{position:absolute;z-index:5;background:var(--pan);border:1px solid var(--ln);padding:7px 12px;border-radius:6px;color:var(--mu);display:none;font-size:12px;white-space:nowrap}
@@ -267,8 +269,9 @@ const GROUPS=[
   {id:'fc',nm:'예측 및 측정',sec:[['포지션',['long','short']],['측정',['measure']]]},
   {id:'shape',nm:'도형 및 텍스트',sec:[['',['rect','text']]]}];
 GROUPS.forEach(g=>g.ids=g.sec.flatMap(s=>s[1]));
-const FIB=[[0,'#787b86'],[.236,'#f23645'],[.382,'#ff9800'],[.5,'#4caf50'],[.618,'#089981'],[.786,'#00bcd4'],[1,'#787b86'],[1.618,'#2962ff']];
-const FIBX=[[0,'#787b86'],[.236,'#f23645'],[.382,'#ff9800'],[.5,'#4caf50'],[.618,'#089981'],[.786,'#00bcd4'],[1,'#787b86'],[1.272,'#ff9800'],[1.618,'#2962ff'],[2,'#f23645'],[2.618,'#9c27b0']];
+const FIB0=[[0,'#787b86',1],[.236,'#f23645',1],[.382,'#ff9800',1],[.5,'#4caf50',1],[.556,'#ab47bc',1],[.618,'#089981',1],[.65,'#26a69a',0],[.705,'#00897b',0],[.786,'#00bcd4',1],[.886,'#42a5f5',0],[1,'#787b86',1],[1.272,'#ff9800',0],[1.618,'#2962ff',1],[2.618,'#9c27b0',0]];
+const FIBX0=[[0,'#787b86',1],[.236,'#f23645',1],[.382,'#ff9800',1],[.5,'#4caf50',1],[.618,'#089981',1],[.786,'#00bcd4',1],[1,'#787b86',1],[1.272,'#ff9800',1],[1.414,'#ffd600',0],[1.618,'#2962ff',1],[2,'#f23645',1],[2.618,'#9c27b0',1],[3.618,'#e040fb',0],[4.236,'#00e5ff',0]];
+const fibOn=a=>a.filter(x=>x[2]&&Number.isFinite(x[0])).map(x=>[x[0],x[1]]).sort((p,q)=>p[0]-q[0]);
 const FTZ=[0,1,2,3,5,8,13,21,34,55,89,144,233];
 const GANN=[[8,'8x1','#f23645'],[4,'4x1','#ff9800'],[3,'3x1','#ffd600'],[2,'2x1','#4caf50'],[1,'1x1','#2962ff'],[1/2,'1x2','#4caf50'],[1/3,'1x3','#ffd600'],[1/4,'1x4','#ff9800'],[1/8,'1x8','#f23645']];
 const MAGN=['꺼짐','약한 자석','강한 자석'];
@@ -289,6 +292,7 @@ let S={...DEF,...OLD};
 if(OLD.scale==null&&OLD.log)S.scale=1;delete S.log;
 if(!SRC[S.src])S.src='spot';if(!TF.some(x=>x[0]===S.tf))S.tf=S.tf===10?15:1;if(!Array.isArray(S.inds))S.inds=DEF.inds;
 S.magnet=S.magnet===true?1:[1,2].includes(S.magnet)?S.magnet:0;if(!(S.deg>=0&&S.deg<DEG.length))S.deg=4;if(![0,1,2].includes(S.scale))S.scale=0;if(!S.grp||typeof S.grp!=='object')S.grp={};if(!Array.isArray(S.alog))S.alog=[];
+if(!Array.isArray(S.fibLv))S.fibLv=JSON.parse(JSON.stringify(FIB0));if(!Array.isArray(S.fibxLv))S.fibxLv=JSON.parse(JSON.stringify(FIBX0));
 function mig(d){if(!d||!d.type)return null;if(d.type==='ew'){d.type=d.ew;delete d.ew}
   if(!d.pts&&d.a){d.pts=['hline','hray','vline','text'].includes(d.type)?[d.a]:[d.a,d.b||d.a]}delete d.a;delete d.b;
   return(T[d.type]||d.type==='alert')&&Array.isArray(d.pts)&&d.pts.length?d:null}
@@ -604,10 +608,10 @@ function shp(d){
       hit:(x,y,t)=>sd(x,y,xa,ya,xb,yb)<t||sd(x,y,xa,ya2,xb,yb2)<t||sd(x,y,xa,(ya+ya2)/2,xb,(yb+yb2)/2)<t,hs:[...hs2,['c',(xa+xb)/2,(ya2+yb2)/2]]}}
   case'rect':return{draw(){ctx.fillStyle=hexA(c,.15);ctx.fillRect(xa,ya,xb-xa,yb-ya);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.setLineDash(ls===1?[7,5]:ls===2?[2,4]:[]);ctx.strokeRect(xa,ya,xb-xa,yb-ya);ctx.setLineDash([])},
     hit:box(xa,ya,xb,yb),hs:[...hs2,['c1',xa,yb],['c2',xb,ya]]};
-  case'fib':{const x1=Math.min(xa,xb),x2=Math.max(xa,xb),lv=FIB.map(([l,col])=>{const p=Q[1].p+(Q[0].p-Q[1].p)*l;return{l,col,p,y:p2y(p)}}).filter(o=>o.y!=null);
+  case'fib':{const x1=Math.min(xa,xb),x2=Math.max(xa,xb),lv=fibOn(S.fibLv).map(([l,col])=>{const p=Q[1].p+(Q[0].p-Q[1].p)*l;return{l,col,p,y:p2y(p)}}).filter(o=>o.y!=null);
     return{draw(){fibDraw(lv,x1,x2);seg(xa,ya,xb,yb,'#787b86',1,1)},hit:(x,y,t)=>x>=x1-t&&x<=x2+t&&lv.some(o=>Math.abs(y-o.y)<t)||sd(x,y,xa,ya,xb,yb)<t,hs:hs2}}
   case'fibext':{if(n<3||!ok(X[2],Y[2]))return{draw(){seg(xa,ya,xb,yb,'#787b86',1,1)},hit:(x,y,t)=>sd(x,y,xa,ya,xb,yb)<t,hs:hs2};
-    const xc=X[2],yc=Y[2],x1=xc,x2=xc+Math.max(90,Math.abs(xc-xa)),mv=Q[1].p-Q[0].p,lv=FIBX.map(([l,col])=>{const p=Q[2].p+mv*l;return{l,col,p,y:p2y(p)}}).filter(o=>o.y!=null);
+    const xc=X[2],yc=Y[2],x1=xc,x2=xc+Math.max(90,Math.abs(xc-xa)),mv=Q[1].p-Q[0].p,lv=fibOn(S.fibxLv).map(([l,col])=>{const p=Q[2].p+mv*l;return{l,col,p,y:p2y(p)}}).filter(o=>o.y!=null);
     return{draw(){fibDraw(lv,x1,x2);poly([[xa,ya],[xb,yb],[xc,yc]],'#787b86',1,1)},hit:(x,y,t)=>x>=x1-t&&x<=x2+t&&lv.some(o=>Math.abs(y-o.y)<t)||sd(x,y,xa,ya,xb,yb)<t||sd(x,y,xb,yb,xc,yc)<t,hs:[...hs2,['p2',xc,yc]]}}
   case'fibtime':{const la=t2l(Q[0].t),lb=t2l(Q[1].t);if(la==null||lb==null)return null;const u=lb-la,L=FTZ.map(k=>({k,x:l2x(la+u*k)})).filter(o=>o.x!=null&&(o.k===0||Math.abs(u)>1e-9));
     return{draw(){for(const o of L){seg(o.x,0,o.x,ph,o.k===0?c:hexA(c,.75),w,ls);ctx.font=FONT;ctx.fillStyle=c;ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(String(o.k),o.x+4,ph-12)}seg(xa,ya,xb,yb,'#787b86',1,1)},
@@ -803,7 +807,7 @@ function fireLP(P){
   try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
   const r=wrap.getBoundingClientRect(),up=Date.now()-lastTouch<1500;
   if(up)lpFired=1;tapSel=null;
-  if(inScale(P)){autoFit(false);openScaleMenu(r.left+P.x-8,r.top+P.y-(up?14:0),up);menuGuard=true;return}
+  if(inScale(P)){openScaleMenu(r.left+P.x-8,r.top+P.y-(up?14:0),up);menuGuard=true;return}
   if(!inPane(P))return;
   const p=y2p(P.y);if(p==null)return;
   ctxData={p:roundP(p),t:x2t(P.x)};
@@ -814,9 +818,11 @@ function fireLP(P){
 }
 function openScaleMenu(x,y,up){
   const au=chart.priceScale('right').options().autoScale;
-  openMenuAt($('#ctxMenu'),x,y,`<h6>가격 축</h6><button data-sc="auto" class="${au?'on':''}"><span class="mi">${ic.fit}<span>자동 (화면에 데이터 맞춤)</span></span>${au?ic.check:''}</button><h6 class="s2">스케일</h6>`+
+  openMenuAt($('#ctxMenu'),x,y,`<h6>가격 축</h6><button data-sc="auto" class="${au?'on':''}"><span class="mi">${ic.fit}<span>자동 (화면에 데이터 맞춤)</span></span>${au?ic.check:'<small>꺼짐</small>'}</button><h6 class="s2">스케일</h6>`+
     ['일반','로그','퍼센트'].map((nm,i)=>`<button data-sc="${i}" class="${S.scale===i?'on':''}"><span>${nm}</span>${S.scale===i?ic.check:''}</button>`).join(''),up);
 }
+const isAuto=()=>!!chart.priceScale('right').options().autoScale;
+function setAuto(on){chart.priceScale('right').applyOptions({autoScale:on});renderBot();toast(on?'가격 축 자동 맞춤 켜짐':'자동 맞춤 꺼짐 · 가격 축을 끌어서 직접 조절할 수 있어요')}
 function autoFit(t){chart.priceScale('right').applyOptions({autoScale:true});renderBot();if(t)toast('가격 축을 자동으로 맞췄어요')}
 function setScale(m){S.scale=m;saveS();chart.priceScale('right').applyOptions({mode:m});renderBot()}
 
@@ -907,6 +913,7 @@ function renderFtb(){
     `<button class="fb" data-fcol title="색상" aria-label="색상"><span class="sw1" style="background:${sel.c}"></span></button>`+
     `<button class="fb txt" data-fw title="선 두께">${wIc(sel.w||2)}</button><button class="fb" data-fs title="선 모양">${sIc(sel.ls||0)}</button>`+
     (K&&K.ew?`<button class="fb txt" data-fdeg title="파동 등급">${labHtml(sel.type,sel.deg??4,1)} ${esc(DEG[sel.deg??4][0])} ▾</button>`:'')+
+    (sel.type==='fib'||sel.type==='fibext'?`<button class="fb" data-fibset title="피보나치 레벨 설정">${ic.gear}</button>`:'')+
     (sel.type==='text'?`<button class="fb" data-ft title="글자 수정">${ic.text}</button>`:'')+'<span class="fsep"></span>')+
     `<button class="fb" data-fdel title="삭제 (Delete)">${ic.trash}</button>`;
 }
@@ -922,9 +929,20 @@ const srcMenuHtml=()=>'<h6>데이터 출처</h6>'+Object.entries(SRC).map(([k,v]
 const grpMenuHtml=g=>`<h6>${g.nm}</h6>`+g.sec.map(([h,ids],si)=>(h?`<h6${si?' class="s2"':''}>${h}</h6>`:'')+ids.map(id=>`<button data-tool="${id}" class="${tool===id?'on':''}"><span class="mi"${T[id].ew?` style="color:${T[id].c}"`:''}>${ic[id]}<span>${T[id].nm}</span></span>${T[id].ew?`<small style="color:${T[id].c}">${Array.from({length:T[id].n-1},(_,i)=>labHtml(id,S.deg,i+1)).join(' ')}</small>`:''}</button>`).join('')).join('')+(g.deg?'<h6 class="s2">엘리엇 파동 등급 (새로 그릴 때)</h6>'+degItems(S.deg,'sdeg'):'');
 
 /* 모달 */
-const modal=$('#modal'),dlg=$('#dlg');let setOpen=false;
+const modal=$('#modal'),dlg=$('#dlg');let setOpen=false,fibEd=null;
 function openModal(h){dlg.innerHTML=h;modal.style.display='flex'}
-function closeModal(){modal.style.display='none';dlg.innerHTML='';setOpen=false}
+function closeModal(){modal.style.display='none';dlg.innerHTML='';setOpen=false;fibEd=null}
+function openFibSet(tab){if(!fibEd)fibEd={tab:'r',r:JSON.parse(JSON.stringify(S.fibLv)),x:JSON.parse(JSON.stringify(S.fibxLv))};if(tab)fibEd.tab=tab;const t=fibEd.tab,L=fibEd[t];
+  openModal(`<header>피보나치 레벨<span class="grow"></span><button class="tb" data-mclose aria-label="닫기">${ic.x}</button></header><div class="body">`+
+    `<div class="seg" style="margin-top:10px">${[['r','되돌림'],['x','확장']].map(([k,n])=>`<button data-ftab="${k}" class="${t===k?'on':''}">${n}</button>`).join('')}</div>`+
+    `<div class="sub">체크한 레벨만 차트에 보여요 · 모든 ${t==='r'?'되돌림':'확장'}에 적용</div>`+
+    L.map((v,i)=>`<div class="frow"><input type="checkbox" data-fo="${i}" aria-label="표시"${v[2]?' checked':''}><input type="number" inputmode="decimal" step="any" data-fv="${i}" value="${Number.isFinite(v[0])?v[0]:''}" placeholder="예: 0.65"><input type="color" data-fcl="${i}" value="${v[1]}" aria-label="색상"><button class="tb" data-fdl="${i}" aria-label="삭제">${ic.trash}</button></div>`).join('')+
+    `<div class="field"><button class="btn" data-fadd>+ 레벨 추가</button><button class="btn" data-freset>기본값으로</button></div></div>`+
+    `<footer><button class="btn" data-mclose>취소</button><button class="btn pri" data-fsave>저장</button></footer>`)}
+const fibIn=e=>{if(!fibEd)return;const tg=e.target,d=tg.dataset,L=fibEd[fibEd.tab];
+  if(d.fo!=null)L[+d.fo][2]=tg.checked?1:0;else if(d.fv!=null)L[+d.fv][0]=tg.value===''?NaN:+tg.value;else if(d.fcl!=null)L[+d.fcl][1]=tg.value};
+dlg.addEventListener('input',fibIn);dlg.addEventListener('change',fibIn);
+function testNotif(){notify('Sonar 테스트 알림','이 알림이 보이면 설정 완료! 방해 금지 중에도 오는지 확인해 보세요');beep();try{S.vib&&navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}toast('테스트 알림을 보냈어요')}
 function indListHtml(q){q=(q||'').trim().toLowerCase();return Object.entries(IND).filter(([k,v])=>!(k==='vol'&&S.inds.some(c=>c.type==='vol'))&&(!q||(v.name+v.desc+k).toLowerCase().includes(q))).map(([k,v])=>`<button data-addind="${k}"><span>${v.name}</span><small>${v.desc}</small></button>`).join('')||'<div class="field mu">찾는 지표가 없어요</div>'}
 function openIndAdd(){openModal(`<header>지표 추가<span class="grow"></span><button class="tb" data-mclose aria-label="닫기">${ic.x}</button></header><div class="srch"><input type="search" id="indQ" placeholder="검색 (예: RSI)"></div><div class="body ilist" id="indL">${indListHtml('')}</div>`);
   $('#indQ').addEventListener('input',e=>{$('#indL').innerHTML=indListHtml(e.target.value)})}
@@ -947,12 +965,14 @@ function openSettings(){
   const tg2=(k,l)=>`<div class="field"><span>${l}</span><button class="btn tog${S[k]?' on':''}" data-tog="${k}">${S[k]?'켜짐':'꺼짐'}</button></div>`;
   openModal(`<header>설정<span class="grow"></span><button class="tb" data-mclose aria-label="닫기">${ic.x}</button></header><div class="body">`+
     `<div class="sub">가격 스케일</div><div class="seg">${['일반','로그','퍼센트'].map((nm,i)=>`<button data-setscale="${i}" class="${S.scale===i?'on':''}">${nm}</button>`).join('')}</div>`+
-    `<div class="field"><span>가격 축 자동 맞춤</span><button class="btn" data-sc="auto">지금 맞추기</button></div>`+
+    `<div class="field"><span>가격 축 자동 맞춤</span><button class="btn tog${isAuto()?' on':''}" data-sc="auto">${isAuto()?'켜짐':'꺼짐'}</button></div>`+
     `<div class="sub">알림</div>`+tg2('snd','알림 소리')+tg2('vib','진동')+
     `<div class="field"><span>휴대폰 알림</span><button class="btn${np==='허용됨'?' tog on':''}" data-notif>${np}</button></div>`+
+    `<div class="field"><span>알림 테스트</span><button class="btn" data-ntest>지금 보내보기</button></div>`+
     `<div class="sub">자석</div><div class="seg">${MAGN.map((nm,i)=>`<button data-mag="${i}" class="${S.magnet===i?'on':''}">${nm}</button>`).join('')}</div>`+
     `<div class="sub">그리기</div>`+tg2('keep','그리기 유지')+tg2('fav','즐겨찾기 도구 막대')+tg2('aimDraw','십자선으로 조준 후 그리기')+
     `<div class="field mu small">조준 끄면 터치하자마자 바로 그려져요. 다 그린 그림은 한 번 탭해서 선택해야 옮겨져요.</div>`+
+    `<div class="sub">피보나치</div><div class="field"><span>되돌림 · 확장 레벨</span><button class="btn" data-fibset>편집</button></div>`+
     `<div class="field mu small">Sonar · BTCUSDT 초봉 차트 · 데이터 바이낸스</div></div>`);
 }
 
@@ -973,12 +993,12 @@ document.addEventListener('click',e=>{
   if(b.id==='toRT'){ts.scrollToRealTime();return}
   if(b.id==='bLog'){setScale(S.scale===1?0:1);return}
   if(b.id==='bPct'){setScale(S.scale===2?0:2);return}
-  if(b.id==='bAuto'){autoFit(true);return}
+  if(b.id==='bAuto'){setAuto(!isAuto());return}
   if(d.tf){closeMenus();const v=+d.tf;if(v!==S.tf){S.tf=v;saveS();load()}return}
   if(d.src){closeMenus();if(d.src!==S.src){S.src=d.src;saveS();load()}return}
   if(d.cm){if(menuGuard||!ctxData)return;closeMenus();const{p,t}=ctxData;
     if(d.cm==='alert')addAlert(p,t);else{snap();const nd={id:uid(),type:d.cm,pts:[{t:t??(bars.length?bars[bars.length-1].time:0),p}],c:T[d.cm].c,w:1,ls:0};D.push(nd);sel=viaTouch()?null:nd;saveD();renderFtb()}return}
-  if(d.sc!=null){if(inMenu&&menuGuard)return;closeMenus();if(d.sc==='auto')autoFit(true);else setScale(+d.sc);if(setOpen)openSettings();return}
+  if(d.sc!=null){if(inMenu&&menuGuard)return;closeMenus();if(d.sc==='auto')setAuto(!isAuto());else setScale(+d.sc);if(setOpen)openSettings();return}
   if(b.closest('#fav')){if(e.detail===0&&d.tool)setTool(d.tool===tool?'cursor':d.tool);return}
   if(d.tool){if(inMenu){closeMenus();const g=grpOf(d.tool);if(g){S.grp[g.id]=d.tool;saveS()}setTool(d.tool)}else setTool(d.tool===tool?'cursor':d.tool);return}
   if(d.sdeg!=null){S.deg=+d.sdeg;saveS();const g=GROUPS.find(x=>x.deg);openMenu($('#grpMenu'),document.querySelector('[data-grp="pat"]'),grpMenuHtml(g),'right');$('#grpMenu').dataset.g='pat';return}
@@ -999,6 +1019,15 @@ document.addEventListener('click',e=>{
   if(d.dg!=null&&sel){closeMenus();snap();sel.deg=+d.dg;saveD();renderFtb();return}
   if(d.ft!=null&&sel){const x=t2x(sel.pts[0].t),y=p2y(sel.pts[0].p);openText(sel,{x:x||40,y:y||40},false);return}
   if(d.fdel!=null){delSel();return}
+  if(d.fibset!=null){fibEd=null;closeMenus();openFibSet(sel&&sel.type==='fibext'?'x':'r');return}
+  if(d.ftab&&fibEd){openFibSet(d.ftab);return}
+  if(d.fadd!=null&&fibEd){fibEd[fibEd.tab].push([NaN,'#787b86',1]);openFibSet();setTimeout(()=>{const a=dlg.querySelectorAll('input[data-fv]');if(a.length)a[a.length-1].focus()},30);return}
+  if(d.fdl!=null&&fibEd){fibEd[fibEd.tab].splice(+d.fdl,1);openFibSet();return}
+  if(d.freset!=null&&fibEd){fibEd[fibEd.tab]=JSON.parse(JSON.stringify(fibEd.tab==='r'?FIB0:FIBX0));openFibSet();return}
+  if(d.fsave!=null&&fibEd){const cl=L=>L.filter(v=>Number.isFinite(v[0])).sort((a,b)=>a[0]-b[0]);S.fibLv=cl(fibEd.r);S.fibxLv=cl(fibEd.x);saveS();closeModal();toast('피보나치 레벨을 저장했어요');return}
+  if(d.ntest!=null){unlockAudio();if(!('Notification'in window)){toast('이 브라우저는 알림을 지원하지 않아요');return}
+    if(Notification.permission==='granted')testNotif();else if(Notification.permission==='denied')toast('휴대폰 설정 > 애플리케이션 > Sonar(또는 Chrome) > 알림에서 허용해 주세요',null,4500);
+    else Notification.requestPermission().then(p=>{if(p==='granted')testNotif();openSettings()});return}
   if(d.mclose!=null){closeModal();return}
   if(d.addind){const t=d.addind;S.inds.push({id:S.nid++,type:t,...(IND[t].def||{})});saveS();rebuildInds();closeModal();return}
   if(d.iset){openIndSet(+d.iset);return}
