@@ -1,0 +1,74 @@
+sonar-patch
+base=37a6b0a20e549dc50dda74fe81c7c9c35ac379f52b0a2f3e06e6a3cf498d78bb
+result=a6ca5c8328bd2bed5b0f152a8788f2edc0b160f5756fd4839577d43525d88a7d
+@@OLD@@
+2},ray:{n:2,nm:'반직선',c:'#2962ff',w:2},ext:{n:2,nm:'연장선',c:'#2962ff',w:2
+@@NEW@@
+1},ray:{n:2,nm:'반직선',c:'#2962ff',w:1},ext:{n:2,nm:'연장선',c:'#2962ff',w:1
+@@END@@
+@@OLD@@
+ff',w:2},
+  f
+@@NEW@@
+ff',w:1},
+  f
+@@END@@
+@@OLD@@
+2,L:'XABCD'},abcd:{n:4,nm:'ABCD 패턴',c:'#089981',w:2,L:'ABCD'},hs:{n:7,nm:'헤드 앤 숄더',c:'#ff9800',w:2},
+  imp:{n:6,nm:'충격파 1-2-3-4-5',c:'#2962ff',w:2,ew:1},abc:{n:4,nm:'조정파 A-B-C',c:'#ffd600',w:2,ew:1,L:'ABC'},tri:{n:6,nm:'삼각형 A-B-C-D-E',c:'#ff9800',w:2,ew:1,L:'ABCDE'},
+  wxy:{n:4,nm:'이중 조정 W-X-Y',c:'#e040fb',w:2,ew:1,L:'WXY'},wxyxz:{n:6,nm:'삼중 조정 W-X-Y-X-Z',c:'#00e5ff',w:2
+@@NEW@@
+1,L:'XABCD'},abcd:{n:4,nm:'ABCD 패턴',c:'#089981',w:1,L:'ABCD'},hs:{n:7,nm:'헤드 앤 숄더',c:'#ff9800',w:1},
+  imp:{n:6,nm:'충격파 1-2-3-4-5',c:'#2962ff',w:1,ew:1},abc:{n:4,nm:'조정파 A-B-C',c:'#ffd600',w:1,ew:1,L:'ABC'},tri:{n:6,nm:'삼각형 A-B-C-D-E',c:'#ff9800',w:1,ew:1,L:'ABCDE'},
+  wxy:{n:4,nm:'이중 조정 W-X-Y',c:'#e040fb',w:1,ew:1,L:'WXY'},wxyxz:{n:6,nm:'삼중 조정 W-X-Y-X-Z',c:'#00e5ff',w:1
+@@END@@
+@@OLD@@
+b0',w:2},text
+@@NEW@@
+b0',w:1},text
+@@END@@
+@@OLD@@
+t fmtT=t=>{const z=new Date(t*1000);return `${z.getUTCMonth()+1}/${z.getUTCDate()} ${
+@@NEW@@
+t DOW=['일','월','화','수','목','금','토'];
+const fmtT=t=>{const z=new Date(t*1000),d=`${DOW[z.getUTCDay()]} ${z.getUTCFullYear()}-${pad(z.getUTCMonth()+1)}-${pad(z.getUTCDate())}`;if(S.tf>=86400)return d;return `${d} ${pad(z.getUTCHours())}:${pad(z.getUTCMinutes())}${S.tf<60?':'+pad(z.getUTCSeconds()):''}`};
+const tickFmt=(t,k)=>{const z=new Date(t*1000);return k===0?z.getUTCFullYear()+'년':k===1?(z.getUTCMonth()+1)+'월':k===2?`${z.getUTCMonth()+1}/${z.getUTCDate()}(${DOW[z.getUTCDay()]})`:k===3?`${pad(z.getUTCHours())}:${pad(z.getUTCMinutes())}`:`${
+@@END@@
+@@OLD@@
+,
+  timeScale:{bord
+@@NEW@@
+,
+  localization:{timeFormatter:t=>fmtT(t)},
+  timeScale:{tickMarkFormatter:(t,k)=>tickFmt(t,k),bord
+@@END@@
+@@OLD@@
+ntil=0;
+cons
+@@NEW@@
+ntil=0,xhPinned=false;
+cons
+@@END@@
+@@OLD@@
+P.x)};
+  men
+@@NEW@@
+P.x)};
+  try{const lg=ts.coordinateToLogical(P.x),i=lg==null?-1:Math.round(lg);if(i>=0&&i<bars.length){chart.setCrosshairPosition(p,bars[i].time,candle);xhPinned=true}}catch(e){}
+  men
+@@END@@
+@@OLD@@
+',e=>{menuGu
+@@NEW@@
+',e=>{if(xhPinned&&!(e.target.closest&&e.target.closest('.menu'))){xhPinned=false;try{chart.clearCrosshairPosition()}catch(x){}}menuGu
+@@END@@
+@@OLD@@
+el.w||2)}</bu
+@@NEW@@
+el.w||1)}</bu
+@@END@@
+@@OLD@@
+el.w||2)%4+1;
+@@NEW@@
+el.w||1)%4+1;
+@@END@@
