@@ -185,7 +185,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke
 {
 const $=s=>document.querySelector(s);
 const conn=$('#conn');
-function setConn(t,c){conn.className='conn'+(c?' '+c:'');conn.lastElementChild.textContent=t}
+function setConn(t,c){const k=t+'|'+(c||'');if(conn.dataset.k===k)return;conn.dataset.k=k;conn.className='conn'+(c?' '+c:'');conn.lastElementChild.textContent=t}
 const LW=window.LightweightCharts;
 if(!LW){setConn('차트 엔진을 못 불러왔어요 · 인터넷 연결 확인','bad');throw new Error('no chart lib')}
 const TOUCHUI=matchMedia('(pointer:coarse)').matches;
@@ -201,8 +201,8 @@ const tfOf=s=>TF.find(x=>x[0]===s)||TF[0];
 const CAP={1:300000,5:100000,15:40000,30:24000};
 const capFor=tf=>CAP[tf]||300000;
 const SRC={
-  spot:{name:'Binance',full:'바이낸스 현물 · BTCUSDT',bases:['https://data-api.binance.vision/api/v3/klines','https://api.binance.com/api/v3/klines'],ws:'wss://stream.binance.com:9443/ws/btcusdt@trade',prec:2},
-  perp:{name:'Binance 선물',full:'바이낸스 무기한 선물 · BTCUSDT.P',bases:['https://fapi.binance.com/fapi/v1/klines'],ws:'wss://fstream.binance.com/ws/btcusdt@aggTrade',prec:1}};
+  spot:{name:'Binance',full:'바이낸스 현물 · BTCUSDT',bases:['https://data-api.binance.vision/api/v3/klines','https://api.binance.com/api/v3/klines'],ws:['wss://stream.binance.com:443/ws/btcusdt@trade','wss://data-stream.binance.vision/ws/btcusdt@trade','wss://stream.binance.com:9443/ws/btcusdt@trade'],agg:['https://data-api.binance.vision/api/v3/aggTrades','https://api.binance.com/api/v3/aggTrades'],prec:2},
+  perp:{name:'Binance 선물',full:'바이낸스 무기한 선물 · BTCUSDT.P',bases:['https://fapi.binance.com/fapi/v1/klines'],ws:['wss://fstream.binance.com/ws/btcusdt@aggTrade'],agg:['https://fapi.binance.com/fapi/v1/aggTrades'],prec:1}};
 const I=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ic={
   cursor:I('<path d="M12 4v6M12 14v6M4 12h6M14 12h6"/>'),
@@ -434,7 +434,7 @@ async function load(){
   chart.priceScale('right').applyOptions({mode:S.scale,autoScale:true});
   renderTop();renderBot();renderFtb();setConn('불러오는 중');show('#loading',1);
   baseNote=S.src==='perp'&&sec<60?'선물 초봉은 과거 데이터가 없어 지금부터 쌓여요':'';note(baseNote);
-  candle.setData([]);rebuildInds();connect();
+  candle.setData([]);rebuildInds();lastAgg=null;connect();
   let res=null;
   try{res=await fetchBars(Date.now(),nInit(),tok)}catch(e){if(tok===loadTok){baseNote='과거 데이터를 못 불러왔어요 · 실시간부터 쌓여요';note(baseNote)}}
   if(tok!==loadTok)return;
@@ -481,14 +481,35 @@ function onTrade(p,q,ms){
 }
 function flush(){const i=bars.length-1;if(i<0)return;candle.update(cd(bars[i]));updInds(i);dirty=false;
   if(bars.length>capFor(S.tf)+30000){const cut=bars.length-capFor(S.tf);bars=bars.slice(cut);setAll(-cut)}}
+/* 실시간 시세: 웹소켓 여러 주소를 돌아가며 연결하고, 막히면 1초마다 HTTPS로 체결을 받아와요 */
+let wsIdx=0,wsFails=0,lastMsg=0,poll=null,pollBusy=false,lastAgg=null,wsKill=null;
 function connect(){
   const my=++wsTok;try{ws&&ws.close()}catch(e){}
-  setConn('연결 중');
-  try{ws=new WebSocket(SRC[S.src].ws)}catch(e){setConn('연결 실패','bad');return}
-  ws.onopen=()=>{if(my!==wsTok)return;setConn('실시간','ok');if(ready&&bars.length&&Date.now()/1000-(bars[bars.length-1].time-TZ)>S.tf*3+5)catchUp()};
-  ws.onmessage=e=>{if(my!==wsTok)return;let m;try{m=JSON.parse(e.data)}catch(x){return}onTrade(+m.p,+m.q,m.T)};
-  ws.onclose=()=>{if(my!==wsTok)return;setConn('끊김 · 다시 연결 중','bad');setTimeout(()=>{if(my===wsTok)connect()},3000)};
+  const L=SRC[S.src].ws,url=L[wsIdx%L.length];let done=false,opened=false;
+  if(!poll)setConn('연결 중');
+  const fail=()=>{if(done||my!==wsTok)return;done=true;clearTimeout(to);try{ws.close()}catch(e){}wsFails++;wsIdx++;
+    startPoll();if(!poll)setConn('끊김 · 다시 연결 중','bad');setTimeout(()=>{if(my===wsTok)connect()},wsFails<3?1500:15000)};
+  wsKill=fail;
+  const to=setTimeout(()=>{if(!opened)fail()},7000);
+  try{ws=new WebSocket(url)}catch(e){fail();return}
+  ws.onopen=()=>{if(my!==wsTok)return;opened=true;clearTimeout(to);lastMsg=Date.now();if(ready&&bars.length&&Date.now()/1000-(bars[bars.length-1].time-TZ)>S.tf*3+5)catchUp()};
+  ws.onmessage=e=>{if(my!==wsTok)return;lastMsg=Date.now();wsFails=0;if(poll)stopPoll();setConn('실시간','ok');let m;try{m=JSON.parse(e.data)}catch(x){return}onTrade(+m.p,+m.q,m.T)};
+  ws.onclose=fail;ws.onerror=fail;
 }
+function startPoll(){if(poll)return;lastAgg=null;poll=setInterval(pollTick,1000);pollTick()}
+function stopPoll(){if(!poll)return;clearInterval(poll);poll=null;lastAgg=null}
+async function pollTick(){
+  if(pollBusy||!poll||document.hidden)return;pollBusy=true;const src=S.src;
+  try{const q=lastAgg==null?'limit=1':`fromId=${lastAgg+1}&limit=1000`;
+    const j=await getJ(SRC[src].agg.map(b=>`${b}?symbol=BTCUSDT&${q}`));
+    if(src!==S.src||!poll)return;
+    if(Array.isArray(j))for(const t of j){if(lastAgg!=null)onTrade(+t.p,+t.q,t.T);lastAgg=t.a}
+    setConn('실시간 · 보조 연결','ok')}
+  catch(e){if(poll)setConn('끊김 · 다시 연결 중','bad')}
+  finally{pollBusy=false}
+}
+setInterval(()=>{if(!document.hidden&&ws&&ws.readyState===1&&lastMsg&&Date.now()-lastMsg>15000&&wsKill)wsKill()},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!ws||ws.readyState!==1||Date.now()-lastMsg>5000)){wsFails=0;connect()}});
 async function catchUp(){
   if(!ready||!bars.length)return;const tok=loadTok;
   const gap=Math.ceil((Date.now()/1000-(bars[bars.length-1].time-TZ))/S.tf)+2;
