@@ -1,0 +1,201 @@
+sonar-patch
+base=b14536352e21e4f72be54da5c6e650907e3a874af3207490c9742a4824a4d511
+result=4b58cd1010fdb4488a9e1ec17354c5051c4e62837ebc08268f44a283534dbf33
+@@OLD@@
+:none}
+.cir{
+@@NEW@@
+:none}
+#fav{position:absolute;z-index:6;display:none;align-items:center;gap:1px;background:rgba(30,34,45,.94);border:1px solid var(--ln);border-radius:8px;padding:2px;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:none}
+#fav .grip{width:18px;height:36px;display:grid;place-items:center;color:var(--mu);cursor:grab;touch-action:none}
+#fav .grip svg{width:14px;height:14px}
+#fav .fv{width:34px;height:36px;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+#fav .fv:hover{background:var(--hv)}#fav .fv.on{background:rgba(41,98,255,.22)}
+#fav .fv i{font-style:normal;font-size:8px;line-height:9px;height:9px;letter-spacing:4px;margin-right:-4px;color:var(--mu)}
+#fav .fv svg{width:19px;height:19px}
+#fav.min .fv{display:none}
+@media (max-width:600px){#fav .fv{width:30px}}
+.cir{
+@@END@@
+@@OLD@@
+b"></div>
+    <div
+@@NEW@@
+b"></div>
+    <div id="fav"></div>
+    <div
+@@END@@
+@@OLD@@
+5 5"/>')};
+/* 도구
+@@NEW@@
+5 5"/>'),
+  grip:I('<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>')};
+/* 도구
+@@END@@
+@@OLD@@
+,nid:3};
+con
+@@NEW@@
+,nid:3,aimDraw:false,fav:true,favMin:false,favPos:null};
+con
+@@END@@
+@@OLD@@
+er(sizeOv).o
+@@NEW@@
+er(()=>{sizeOv();placeFav()}).o
+@@END@@
+@@OLD@@
+es(s)}}
+  if(p
+@@NEW@@
+es(s)}}
+  if(place)for(const q of place.P){const x=t2x(q.t),y=p2y(q.p);if(ok(x,y)){ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle='#131722';ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#2962ff';ctx.stroke()}}
+  if(p
+@@END@@
+@@OLD@@
+a=null;
+func
+@@NEW@@
+a=null,tapSel=null,lpFired=0,swallowUntil=0;
+const viaTouch=()=>Date.now()-lastTouch<1500;
+func
+@@END@@
+@@OLD@@
+#ftb,#toRT,#
+@@NEW@@
+#ftb,#fav,#toRT,#
+@@END@@
+@@OLD@@
+me(e);
+    i
+@@NEW@@
+me(e);
+    if(touch&&!S.aimDraw){const A=clampAim(P),first=!place.P.length&&T[place.tool].n>=2;if(first){const tp=toTP(A);if(!tp)return;place.P.push(tp)}
+      tg={direct:1,sx:P.x,sy:P.y,first,moved:false};place.aim=A;setHint();renderFtb();return}
+    i
+@@END@@
+@@OLD@@
+14:7);
+  if(
+@@NEW@@
+14:7);
+  if(touch&&!(h&&h.d===sel)){tapSel={d:h?h.d:null,x:P.x,y:P.y};return}
+  if(
+@@END@@
+@@OLD@@
+);sel=d}
+  r
+@@NEW@@
+);sel=viaTouch()?null:d}
+  r
+@@END@@
+@@OLD@@
+g&&e.type==='touchmove'){if(e.cancelable)e.preventDefault();const P=evP(e),dx=P.x-tg.sx,dy=P.y-tg.sy;if(Math.hypot(dx,dy)>6)tg.moved=true;
+    if(place)place.aim=clampAim(
+@@NEW@@
+apSel&&e.type==='touchmove'){const P=evP(e);if(Math.hypot(P.x-tapSel.x,P.y-tapSel.y)>9)tapSel=null}
+  if(tg&&e.type==='touchmove'){if(e.cancelable)e.preventDefault();const P=evP(e),dx=P.x-tg.sx,dy=P.y-tg.sy;if(Math.hypot(dx,dy)>(tg.direct?10:6))tg.moved=true;
+    if(place)place.aim=clampAim(tg.direct||
+@@END@@
+@@OLD@@
+lLP();
+  if(
+@@NEW@@
+lLP();
+  if(e.type==='touchend'||e.type==='touchcancel'){lastTouch=Date.now();
+    if(lpFired){lpFired=0;if(e.cancelable)e.preventDefault();swallowUntil=Date.now()+800}
+    if(tapSel&&e.type==='touchend'&&!tg&&!drag&&sel!==tapSel.d){sel=tapSel.d;renderFtb()}tapSel=null}
+  if(
+@@END@@
+@@OLD@@
+alse);
+    i
+@@NEW@@
+alse);
+    if(g.direct){if(place){const A=place.aim;place.aim=null;
+      if(e.type==='touchend'&&A&&(!g.first||g.moved)){const tp=toTP(A);if(tp)addPoint(tp)}else if(e.type==='touchcancel'&&g.first)place.P.pop()}
+      setHint();renderFtb();return}
+    i
+@@END@@
+@@OLD@@
+);
+document.addEventListener('touchcancel',onUp
+@@NEW@@
+,{passive:false});
+document.addEventListener('touchcancel',onUp,{passive:false}
+@@END@@
+@@OLD@@
+<1500;
+  if(
+@@NEW@@
+<1500;
+  if(up)lpFired=1;tapSel=null;
+  if(
+@@END@@
+@@OLD@@
+t',()=>{menuGuard=false;unlockAudio()}
+@@NEW@@
+t',e=>{menuGuard=false;lpFired=0;swallowUntil=0;unlockAudio();if(e.target.closest&&!e.target.closest('.menu,button'))closeMenus()}
+@@END@@
+@@OLD@@
+OUCHUI)note(
+@@NEW@@
+OUCHUI&&!S.aimDraw)note(!k&&K.n>=2?`${K.nm} · 첫 점에 대고 그대로 끌면 바로 그려져요`:`${K.nm} · ${nm} — 대고 움직이다 떼면 찍혀요`);
+  else if(TOUCHUI)note(
+@@END@@
+@@OLD@@
+tb();setHint()}
+@@NEW@@
+av();renderFtb();setHint()}
+/* 즐겨찾기 도구 막대 */
+const FAVT=[['fib',''],['fibext',''],['imp','15'],['abc','AC'],['tri','AE'],['wxy','WY'],['wxyxz','WZ'],['ruler','']];
+function renderFav(){const f=$('#fav');if(!S.fav){f.style.display='none';return}f.style.display='flex';f.classList.toggle('min',!!S.favMin);
+  f.innerHTML=`<span class="grip" title="끌어서 옮기기 · 탭하면 접기/펴기">${ic.grip}</span>`+FAVT.map(([id,l])=>`<button class="fv${tool===id?' on':''}" data-tool="${id}" title="${T[id].nm}" aria-label="${T[id].nm}"${T[id].ew?` style="color:${T[id].c}"`:''}><i>${l}</i>${ic[id]}</button>`).join('');placeFav()}
+function placeFav(){const f=$('#fav');if(!S.fav)return;const W=wrap.clientWidth,H=wrap.clientHeight,w=f.offsetWidth,h=f.offsetHeight;if(!W||!H)return;
+  const x=S.favPos?S.favPos[0]*W:W<600?6:(W-w)/2,y=S.favPos?S.favPos[1]*H:W<600?128:44;
+  f.style.left=Math.max(2,Math.min(W-w-2,x))+'px';f.style.top=Math.max(2,Math.min(H-h-2,y))+'px'}
+let favDrag=null;const favEl=$('#fav');
+let favPress=null;
+favEl.addEventListener('pointerdown',e=>{const fv=e.target.closest('.fv');if(fv){favPress={id:e.pointerId,t:fv.dataset.tool,x:e.clientX,y:e.clientY};return}if(!e.target.closest('.grip'))return;e.preventDefault();favDrag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x0:favEl.offsetLeft,y0:favEl.offsetTop,moved:false};try{favEl.setPointerCapture(e.pointerId)}catch(x){}});
+favEl.addEventListener('pointermove',e=>{if(!favDrag||e.pointerId!==favDrag.id)return;const dx=e.clientX-favDrag.sx,dy=e.clientY-favDrag.sy;if(Math.hypot(dx,dy)>5)favDrag.moved=true;if(!favDrag.moved)return;
+  favEl.style.left=Math.max(2,Math.min(wrap.clientWidth-favEl.offsetWidth-2,favDrag.x0+dx))+'px';favEl.style.top=Math.max(2,Math.min(wrap.clientHeight-favEl.offsetHeight-2,favDrag.y0+dy))+'px'});
+const favEnd=e=>{if(!favDrag||e.pointerId!==favDrag.id)return;const g=favDrag;favDrag=null;
+  if(g.moved){S.favPos=[favEl.offsetLeft/wrap.clientWidth,favEl.offsetTop/wrap.clientHeight];saveS()}else if(e.type==='pointerup'){S.favMin=!S.favMin;saveS();renderFav()}};
+favEl.addEventListener('pointerup',e=>{const fp=favPress;favPress=null;if(fp&&fp.id===e.pointerId&&Math.hypot(e.clientX-fp.x,e.clientY-fp.y)<14){closeMenus();setTool(fp.t===tool?'cursor':fp.t);return}favEnd(e)});
+favEl.addEventListener('pointercancel',e=>{favPress=null;favEnd(e)});
+@@END@@
+@@OLD@@
+기 유지')+
+    `<
+@@NEW@@
+기 유지')+tg2('fav','즐겨찾기 도구 막대')+tg2('aimDraw','십자선으로 조준 후 그리기')+
+    `<div class="field mu small">조준 끄면 터치하자마자 바로 그려져요. 다 그린 그림은 한 번 탭해서 선택해야 옮겨져요.</div>`+
+    `<
+@@END@@
+@@OLD@@
+',e=>{
+  con
+@@NEW@@
+',e=>{
+  if(Date.now()<swallowUntil){swallowUntil=0;return}
+  con
+@@END@@
+@@OLD@@
+);sel=nd;sav
+@@NEW@@
+);sel=viaTouch()?null:nd;sav
+@@END@@
+@@OLD@@
+s();return}
+  if(d.too
+@@NEW@@
+s();return}
+  if(b.closest('#fav')){if(e.detail===0&&d.tool)setTool(d.tool===tool?'cursor':d.tool);return}
+  if(d.too
+@@END@@
+@@OLD@@
+if(d.tog==='magnet'||d.tog==='keep')renderLef
+@@NEW@@
+renderLeft();renderFav();setHin
+@@END@@
