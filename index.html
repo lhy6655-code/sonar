@@ -66,6 +66,15 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke
 .fb.pri{background:var(--ac);color:#fff}
 .fb .sw1{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
 .fsep{width:1px;height:20px;background:var(--ln);margin:0 3px;flex:none}
+#fav{position:absolute;z-index:6;display:none;align-items:center;gap:1px;background:rgba(30,34,45,.94);border:1px solid var(--ln);border-radius:8px;padding:2px;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:none}
+#fav .grip{width:18px;height:36px;display:grid;place-items:center;color:var(--mu);cursor:grab;touch-action:none}
+#fav .grip svg{width:14px;height:14px}
+#fav .fv{width:34px;height:36px;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+#fav .fv:hover{background:var(--hv)}#fav .fv.on{background:rgba(41,98,255,.22)}
+#fav .fv i{font-style:normal;font-size:8px;line-height:9px;height:9px;letter-spacing:4px;margin-right:-4px;color:var(--mu)}
+#fav .fv svg{width:19px;height:19px}
+#fav.min .fv{display:none}
+@media (max-width:600px){#fav .fv{width:30px}}
 .cir{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 3px;border:1.3px solid currentColor;border-radius:9px;font-size:10px;line-height:1;vertical-align:middle}
 .pill{position:absolute;z-index:5;background:var(--pan);border:1px solid var(--ln);padding:7px 12px;border-radius:6px;color:var(--mu);display:none;font-size:12px;white-space:nowrap}
 #loading{left:50%;top:42%;transform:translate(-50%,-50%)}
@@ -145,6 +154,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke
     <div id="legend"></div>
     <div id="toasts"></div>
     <div id="ftb"></div>
+    <div id="fav"></div>
     <div class="pill" id="loading">차트 데이터 불러오는 중…</div>
     <div class="pill" id="older">과거 캔들 불러오는 중…</div>
     <button id="toRT" title="실시간으로 이동"></button>
@@ -235,7 +245,8 @@ const ic={
   fit:I('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   check:I('<path d="M5 12l5 5 9-10"/>'),
   x:I('<path d="M6 6l12 12M18 6L6 18"/>'),
-  rt:I('<path d="M6 7l5 5-5 5M13 7l5 5-5 5"/>')};
+  rt:I('<path d="M6 7l5 5-5 5M13 7l5 5-5 5"/>'),
+  grip:I('<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>')};
 /* 도구: n = 찍어야 하는 점 개수 */
 const T={
   cursor:{nm:'십자 커서'},
@@ -272,7 +283,7 @@ function ewTxt(k,dg,i){const g=DEG[dg]||DEG[4];let s;
 /* ---------- 저장 ---------- */
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const DEF={src:'spot',tf:1,scale:0,magnet:false,keep:false,deg:4,snd:true,vib:true,grp:{},alog:[],inds:[{id:1,type:'vol'},{id:2,type:'ma',len:20,color:'#2962ff'}],nid:3};
+const DEF={src:'spot',tf:1,scale:0,magnet:false,keep:false,deg:4,snd:true,vib:true,grp:{},alog:[],inds:[{id:1,type:'vol'},{id:2,type:'ma',len:20,color:'#2962ff'}],nid:3,aimDraw:false,fav:true,favMin:false,favPos:null};
 const OLD=ld('snr_s',null)||ld('tvl_s',{})||{};
 let S={...DEF,...OLD};
 if(OLD.scale==null&&OLD.log)S.scale=1;delete S.log;
@@ -508,7 +519,7 @@ chart.subscribeCrosshairMove(p=>{hoverI=p&&p.point&&p.logical!=null?Math.round(p
 /* ---------- 좌표 ---------- */
 const ov=$('#ov'),ctx=ov.getContext('2d');let DPR=1;
 function sizeOv(){const r=wrap.getBoundingClientRect();DPR=devicePixelRatio||1;ov.width=Math.round(r.width*DPR);ov.height=Math.round(r.height*DPR);ov.style.width=r.width+'px';ov.style.height=r.height+'px'}
-new ResizeObserver(sizeOv).observe(wrap);
+new ResizeObserver(()=>{sizeOv();placeFav()}).observe(wrap);
 function idxAt(t){let lo=0,hi=bars.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(bars[m].time<=t)lo=m;else hi=m-1}return lo}
 function t2l(t){const n=bars.length;if(!n)return null;if(t<=bars[0].time)return(t-bars[0].time)/S.tf;if(t>=bars[n-1].time)return n-1+(t-bars[n-1].time)/S.tf;const i=idxAt(t),a=bars[i].time,b=bars[i+1].time;return i+(t-a)/(b-a)}
 function l2x(L){const f=Math.floor(L),a=ts.logicalToCoordinate(f);if(a==null||L===f)return a;const b=ts.logicalToCoordinate(f+1);return b==null?null:a+(b-a)*(L-f)}
@@ -677,6 +688,7 @@ function drawAll(){
   for(const d of D){if(hideD&&d.type!=='alert')continue;const s=shp(d);if(s){s.draw();if(d===sel)handles(s)}}
   if(ruler){const s=shp(ruler);if(s)s.draw()}
   const pv=previewDraw();if(pv){const s=shp(pv);if(s){s.draw();handles(s)}}
+  if(place)for(const q of place.P){const x=t2x(q.t),y=p2y(q.p);if(ok(x,y)){ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fillStyle='#131722';ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#2962ff';ctx.stroke()}}
   if(place&&place.aim)drawAim();
   ctx.restore();
   drawCountdown();
@@ -684,12 +696,13 @@ function drawAll(){
 }
 
 /* ---------- 입력 ---------- */
-let menuGuard=false,tool='cursor',sel=null,place=null,drag=null,tg=null,lp=null,lockD=false,hideD=false,hist=[],fut=[],lastTouch=0,clearArm=0,ruler=null,menuAt=0,ctxData=null;
+let menuGuard=false,tool='cursor',sel=null,place=null,drag=null,tg=null,lp=null,lockD=false,hideD=false,hist=[],fut=[],lastTouch=0,clearArm=0,ruler=null,menuAt=0,ctxData=null,tapSel=null,lpFired=0,swallowUntil=0;
+const viaTouch=()=>Date.now()-lastTouch<1500;
 function snap(){hist.push(JSON.stringify(D));if(hist.length>200)hist.shift();fut=[]}
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(D));D=JSON.parse(hist.pop());sel=null;saveD();renderFtb();updAlertCnt()}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(D));D=JSON.parse(fut.pop());sel=null;saveD();renderFtb();updAlertCnt()}
 function delSel(){if(!sel)return;snap();D=D.filter(x=>x!==sel);sel=null;saveD();renderFtb();updAlertCnt()}
-const isUI=e=>e.target.closest&&e.target.closest('#legend button,.plg button,#ftb,#toRT,#txtEdit,#toasts');
+const isUI=e=>e.target.closest&&e.target.closest('#legend button,.plg button,#ftb,#fav,#toRT,#txtEdit,#toasts');
 function evP(e){const t=e.touches?(e.touches[0]||e.changedTouches[0]):e;const r=wrap.getBoundingClientRect();return{x:t.clientX-r.left,y:t.clientY-r.top}}
 const inPane=P=>P.x>=0&&P.x<=pw&&P.y>=0&&P.y<=ph;
 const inScale=P=>P.x>pw&&P.y>=0&&P.y<=ph;
@@ -713,12 +726,15 @@ function onDown(e){
   if(place){
     if(!inPane(P))return;
     consume(e);
+    if(touch&&!S.aimDraw){const A=clampAim(P),first=!place.P.length&&T[place.tool].n>=2;if(first){const tp=toTP(A);if(!tp)return;place.P.push(tp)}
+      tg={direct:1,sx:P.x,sy:P.y,first,moved:false};place.aim=A;setHint();renderFtb();return}
     if(touch){tg={sx:P.x,sy:P.y,first:!place.aim,a0:place.aim?{...place.aim}:null,moved:false};if(!place.aim)place.aim=clampAim(P);setHint();return}
     place.mouse=P;const tp=toTP(P);if(!tp)return;drag={mode:'mcreate',P0:P};addPoint(tp);return;
   }
   if(touch)startLP(P);
   if(!inPane(P))return;
   const h=lockD?null:hitAny(P,touch?14:7);
+  if(touch&&!(h&&h.d===sel)){tapSel={d:h?h.d:null,x:P.x,y:P.y};return}
   if(h){cancelLP();consume(e);sel=h.d;snap();drag={mode:h.key?'h':'body',key:h.key,d:h.d,orig:clone(h.d),t0:x2t(P.x),p0:y2p(P.y),P0:P,moved:false};renderFtb()}
   else if(sel){sel=null;renderFtb()}
 }
@@ -728,7 +744,7 @@ function finishPlace(){
   if(tl==='ruler'){ruler=d;setTool('cursor');return}
   if(tl==='text'){const x=t2x(d.pts[0].t),y=p2y(d.pts[0].p);setTool('cursor');openText(d,{x:x??40,y:y??40},true);return}
   snap();D.push(d);saveD();
-  if(S.keep){place={tool:tl,P:[],aim:null,mouse:pl.mouse};sel=null;setHint()}else{setTool('cursor');sel=d}
+  if(S.keep){place={tool:tl,P:[],aim:null,mouse:pl.mouse};sel=null;setHint()}else{setTool('cursor');sel=viaTouch()?null:d}
   renderFtb();
 }
 function applyEdit(P){
@@ -745,8 +761,9 @@ function applyEdit(P){
 }
 function onMove(e){
   if(lp){const P=evP(e);if(Math.hypot(P.x-lp.x,P.y-lp.y)>9)cancelLP()}
-  if(tg&&e.type==='touchmove'){if(e.cancelable)e.preventDefault();const P=evP(e),dx=P.x-tg.sx,dy=P.y-tg.sy;if(Math.hypot(dx,dy)>6)tg.moved=true;
-    if(place)place.aim=clampAim(tg.first?P:{x:tg.a0.x+dx,y:tg.a0.y+dy});return}
+  if(tapSel&&e.type==='touchmove'){const P=evP(e);if(Math.hypot(P.x-tapSel.x,P.y-tapSel.y)>9)tapSel=null}
+  if(tg&&e.type==='touchmove'){if(e.cancelable)e.preventDefault();const P=evP(e),dx=P.x-tg.sx,dy=P.y-tg.sy;if(Math.hypot(dx,dy)>(tg.direct?10:6))tg.moved=true;
+    if(place)place.aim=clampAim(tg.direct||tg.first?P:{x:tg.a0.x+dx,y:tg.a0.y+dy});return}
   if(drag){if(drag.mode==='mcreate'){if(e.cancelable)e.preventDefault();if(place)place.mouse=evP(e);return}
     if(drag.mode==='h'||drag.mode==='body'){if(e.cancelable)e.preventDefault();applyEdit(evP(e))}return}
   if(e.type!=='mousemove'||Date.now()-lastTouch<700)return;
@@ -757,7 +774,13 @@ function onMove(e){
 }
 function onUp(e){
   cancelLP();
+  if(e.type==='touchend'||e.type==='touchcancel'){lastTouch=Date.now();
+    if(lpFired){lpFired=0;if(e.cancelable)e.preventDefault();swallowUntil=Date.now()+800}
+    if(tapSel&&e.type==='touchend'&&!tg&&!drag&&sel!==tapSel.d){sel=tapSel.d;renderFtb()}tapSel=null}
   if(tg&&(e.type==='touchend'||e.type==='touchcancel')){const g=tg;tg=null;lockChart(false);
+    if(g.direct){if(place){const A=place.aim;place.aim=null;
+      if(e.type==='touchend'&&A&&(!g.first||g.moved)){const tp=toTP(A);if(tp)addPoint(tp)}else if(e.type==='touchcancel'&&g.first)place.P.pop()}
+      setHint();renderFtb();return}
     if(e.type==='touchend'&&place&&!g.moved&&!g.first){const tp=toTP(place.aim);if(tp)addPoint(tp)}setHint();return}
   if(!drag)return;const P=evP(e);
   if(drag.mode==='mcreate'){if(place&&place.P.length===1&&T[place.tool].n>=2&&Math.hypot(P.x-drag.P0.x,P.y-drag.P0.y)>8){const tp=toTP(P);if(tp)addPoint(tp)}}
@@ -769,8 +792,8 @@ wrap.addEventListener('touchstart',onDown,{capture:true,passive:false});
 document.addEventListener('mousemove',onMove);
 document.addEventListener('touchmove',onMove,{passive:false});
 document.addEventListener('mouseup',onUp);
-document.addEventListener('touchend',onUp);
-document.addEventListener('touchcancel',onUp);
+document.addEventListener('touchend',onUp,{passive:false});
+document.addEventListener('touchcancel',onUp,{passive:false});
 wrap.addEventListener('contextmenu',e=>{e.preventDefault();if(Date.now()-lastTouch<1500||place)return;const P=evP(e);if(inPane(P)||inScale(P))fireLP(P)});
 wrap.addEventListener('dblclick',e=>{const P=evP(e);if(inScale(P))autoFit(true)});
 
@@ -779,6 +802,7 @@ function fireLP(P){
   if(place||drag)return;
   try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
   const r=wrap.getBoundingClientRect(),up=Date.now()-lastTouch<1500;
+  if(up)lpFired=1;tapSel=null;
   if(inScale(P)){autoFit(false);openScaleMenu(r.left+P.x-8,r.top+P.y-(up?14:0),up);menuGuard=true;return}
   if(!inPane(P))return;
   const p=y2p(P.y);if(p==null)return;
@@ -799,7 +823,7 @@ function setScale(m){S.scale=m;saveS();chart.priceScale('right').applyOptions({m
 /* 가격 알림 */
 let actx=null;
 function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}}
-document.addEventListener('touchstart',()=>{menuGuard=false;unlockAudio()},{passive:true,capture:true});document.addEventListener('mousedown',()=>{menuGuard=false;unlockAudio()},{capture:true});
+document.addEventListener('touchstart',e=>{menuGuard=false;lpFired=0;swallowUntil=0;unlockAudio();if(e.target.closest&&!e.target.closest('.menu,button'))closeMenus()},{passive:true,capture:true});document.addEventListener('mousedown',()=>{menuGuard=false;unlockAudio()},{capture:true});
 function beep(){if(!S.snd||!actx)return;try{const t0=actx.currentTime+.02;[[0,880],[.22,880],[.44,1175]].forEach(([dt,f])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+dt);g.gain.exponentialRampToValueAtTime(.28,t0+dt+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+dt+.19);o.connect(g);g.connect(actx.destination);o.start(t0+dt);o.stop(t0+dt+.21)})}catch(e){}}
 function askNotif(){try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{if($('#modal').style.display==='flex'&&setOpen)openSettings()})}catch(e){}}
 function notify(title,body){try{if(!('Notification'in window)||Notification.permission!=='granted')return;const o={body,icon:'icon-192.png',badge:'icon-192.png',tag:'sonar-alert',renotify:true,vibrate:[200,100,200]};
@@ -848,10 +872,27 @@ function setHint(){
   document.body.classList.toggle('placing',!!place);
   if(!place){note(baseNote);return}
   const K=T[place.tool],k=place.P.length,nm=place.tool==='channel'&&k===2?'채널 폭':K.ew&&k>0?ewTxt(place.tool,S.deg,k).s+' 자리':K.n===1?'위치':`${k+1}번째 점`;
-  if(TOUCHUI)note(!place.aim?`${K.nm} · 차트를 탭하면 십자선이 나타나요`:`${K.nm} · ${nm} — 드래그로 옮기고 탭하면 찍혀요`);
+  if(TOUCHUI&&!S.aimDraw)note(!k&&K.n>=2?`${K.nm} · 첫 점에 대고 그대로 끌면 바로 그려져요`:`${K.nm} · ${nm} — 대고 움직이다 떼면 찍혀요`);
+  else if(TOUCHUI)note(!place.aim?`${K.nm} · 차트를 탭하면 십자선이 나타나요`:`${K.nm} · ${nm} — 드래그로 옮기고 탭하면 찍혀요`);
   else note(`${K.nm} · ${nm} 클릭 · Esc 취소`);
 }
-function setTool(t){tool=t;place=t==='cursor'?null:{tool:t,P:[],aim:null,mouse:null};tg=null;if(t!=='cursor')sel=null;wrap.classList.toggle('draw',t!=='cursor');wrap.classList.remove('hov');renderLeft();renderFtb();setHint()}
+function setTool(t){tool=t;place=t==='cursor'?null:{tool:t,P:[],aim:null,mouse:null};tg=null;if(t!=='cursor')sel=null;wrap.classList.toggle('draw',t!=='cursor');wrap.classList.remove('hov');renderLeft();renderFav();renderFtb();setHint()}
+/* 즐겨찾기 도구 막대 */
+const FAVT=[['fib',''],['fibext',''],['imp','15'],['abc','AC'],['tri','AE'],['wxy','WY'],['wxyxz','WZ'],['ruler','']];
+function renderFav(){const f=$('#fav');if(!S.fav){f.style.display='none';return}f.style.display='flex';f.classList.toggle('min',!!S.favMin);
+  f.innerHTML=`<span class="grip" title="끌어서 옮기기 · 탭하면 접기/펴기">${ic.grip}</span>`+FAVT.map(([id,l])=>`<button class="fv${tool===id?' on':''}" data-tool="${id}" title="${T[id].nm}" aria-label="${T[id].nm}"${T[id].ew?` style="color:${T[id].c}"`:''}><i>${l}</i>${ic[id]}</button>`).join('');placeFav()}
+function placeFav(){const f=$('#fav');if(!S.fav)return;const W=wrap.clientWidth,H=wrap.clientHeight,w=f.offsetWidth,h=f.offsetHeight;if(!W||!H)return;
+  const x=S.favPos?S.favPos[0]*W:W<600?6:(W-w)/2,y=S.favPos?S.favPos[1]*H:W<600?128:44;
+  f.style.left=Math.max(2,Math.min(W-w-2,x))+'px';f.style.top=Math.max(2,Math.min(H-h-2,y))+'px'}
+let favDrag=null;const favEl=$('#fav');
+let favPress=null;
+favEl.addEventListener('pointerdown',e=>{const fv=e.target.closest('.fv');if(fv){favPress={id:e.pointerId,t:fv.dataset.tool,x:e.clientX,y:e.clientY};return}if(!e.target.closest('.grip'))return;e.preventDefault();favDrag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x0:favEl.offsetLeft,y0:favEl.offsetTop,moved:false};try{favEl.setPointerCapture(e.pointerId)}catch(x){}});
+favEl.addEventListener('pointermove',e=>{if(!favDrag||e.pointerId!==favDrag.id)return;const dx=e.clientX-favDrag.sx,dy=e.clientY-favDrag.sy;if(Math.hypot(dx,dy)>5)favDrag.moved=true;if(!favDrag.moved)return;
+  favEl.style.left=Math.max(2,Math.min(wrap.clientWidth-favEl.offsetWidth-2,favDrag.x0+dx))+'px';favEl.style.top=Math.max(2,Math.min(wrap.clientHeight-favEl.offsetHeight-2,favDrag.y0+dy))+'px'});
+const favEnd=e=>{if(!favDrag||e.pointerId!==favDrag.id)return;const g=favDrag;favDrag=null;
+  if(g.moved){S.favPos=[favEl.offsetLeft/wrap.clientWidth,favEl.offsetTop/wrap.clientHeight];saveS()}else if(e.type==='pointerup'){S.favMin=!S.favMin;saveS();renderFav()}};
+favEl.addEventListener('pointerup',e=>{const fp=favPress;favPress=null;if(fp&&fp.id===e.pointerId&&Math.hypot(e.clientX-fp.x,e.clientY-fp.y)<14){closeMenus();setTool(fp.t===tool?'cursor':fp.t);return}favEnd(e)});
+favEl.addEventListener('pointercancel',e=>{favPress=null;favEnd(e)});
 const wIc=w=>`<span style="display:flex;align-items:center;gap:3px;font-size:11px"><svg viewBox="0 0 24 24" style="width:16px"><path d="M3 12h18" stroke-width="${w}"/></svg>${w}px</span>`;
 const sIc=s=>`<svg viewBox="0 0 24 24"><path d="M3 12h18" stroke-width="2" stroke-dasharray="${s===1?'5 3':s===2?'1.5 3':'none'}"/></svg>`;
 const labHtml=(k,dg,i)=>{const l=ewTxt(k,dg,i);return l.circ?`<span class="cir">${esc(l.s)}</span>`:esc(l.s)};
@@ -910,11 +951,13 @@ function openSettings(){
     `<div class="sub">알림</div>`+tg2('snd','알림 소리')+tg2('vib','진동')+
     `<div class="field"><span>휴대폰 알림</span><button class="btn${np==='허용됨'?' tog on':''}" data-notif>${np}</button></div>`+
     `<div class="sub">자석</div><div class="seg">${MAGN.map((nm,i)=>`<button data-mag="${i}" class="${S.magnet===i?'on':''}">${nm}</button>`).join('')}</div>`+
-    `<div class="sub">그리기</div>`+tg2('keep','그리기 유지')+
+    `<div class="sub">그리기</div>`+tg2('keep','그리기 유지')+tg2('fav','즐겨찾기 도구 막대')+tg2('aimDraw','십자선으로 조준 후 그리기')+
+    `<div class="field mu small">조준 끄면 터치하자마자 바로 그려져요. 다 그린 그림은 한 번 탭해서 선택해야 옮겨져요.</div>`+
     `<div class="field mu small">Sonar · BTCUSDT 초봉 차트 · 데이터 바이낸스</div></div>`);
 }
 
 document.addEventListener('click',e=>{
+  if(Date.now()<swallowUntil){swallowUntil=0;return}
   const b=e.target.closest('button');
   if(e.target===modal){closeModal();return}
   if(!b){if(!e.target.closest('.menu'))closeMenus();return}
@@ -934,8 +977,9 @@ document.addEventListener('click',e=>{
   if(d.tf){closeMenus();const v=+d.tf;if(v!==S.tf){S.tf=v;saveS();load()}return}
   if(d.src){closeMenus();if(d.src!==S.src){S.src=d.src;saveS();load()}return}
   if(d.cm){if(menuGuard||!ctxData)return;closeMenus();const{p,t}=ctxData;
-    if(d.cm==='alert')addAlert(p,t);else{snap();const nd={id:uid(),type:d.cm,pts:[{t:t??(bars.length?bars[bars.length-1].time:0),p}],c:T[d.cm].c,w:1,ls:0};D.push(nd);sel=nd;saveD();renderFtb()}return}
+    if(d.cm==='alert')addAlert(p,t);else{snap();const nd={id:uid(),type:d.cm,pts:[{t:t??(bars.length?bars[bars.length-1].time:0),p}],c:T[d.cm].c,w:1,ls:0};D.push(nd);sel=viaTouch()?null:nd;saveD();renderFtb()}return}
   if(d.sc!=null){if(inMenu&&menuGuard)return;closeMenus();if(d.sc==='auto')autoFit(true);else setScale(+d.sc);if(setOpen)openSettings();return}
+  if(b.closest('#fav')){if(e.detail===0&&d.tool)setTool(d.tool===tool?'cursor':d.tool);return}
   if(d.tool){if(inMenu){closeMenus();const g=grpOf(d.tool);if(g){S.grp[g.id]=d.tool;saveS()}setTool(d.tool)}else setTool(d.tool===tool?'cursor':d.tool);return}
   if(d.sdeg!=null){S.deg=+d.sdeg;saveS();const g=GROUPS.find(x=>x.deg);openMenu($('#grpMenu'),document.querySelector('[data-grp="pat"]'),grpMenuHtml(g),'right');$('#grpMenu').dataset.g='pat';return}
   if(d.act==='magnet'){if(magOpen)return;
@@ -963,7 +1007,7 @@ document.addEventListener('click',e=>{
   if(d.aladd!=null){const v=+$('#alP').value;if(v>0){addAlert(roundP(v));openAlerts()}return}
   if(d.aldel){snap();D=D.filter(x=>x.id!==d.aldel);if(sel&&sel.id===d.aldel)sel=null;saveD();updAlertCnt();renderFtb();openAlerts();return}
   if(d.setscale!=null){setScale(+d.setscale);openSettings();return}
-  if(d.tog){S[d.tog]=!S[d.tog];saveS();if(d.tog==='magnet'||d.tog==='keep')renderLeft();openSettings();return}
+  if(d.tog){S[d.tog]=!S[d.tog];saveS();renderLeft();renderFav();setHint();openSettings();return}
   if(d.notif!=null){if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().then(()=>openSettings());else if('Notification'in window&&Notification.permission==='denied')toast('휴대폰 설정 > 앱 또는 브라우저 > 알림에서 허용해 주세요',null,4000);return}
 });
 document.addEventListener('keydown',e=>{
