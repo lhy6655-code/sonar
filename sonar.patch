@@ -1,0 +1,30 @@
+sonar-patch
+base=a6ca5c8328bd2bed5b0f152a8788f2edc0b160f5756fd4839577d43525d88a7d
+result=09898a2c2dff503274dae5f6da7b48e56106c1706a4abcc472a272fdd09dfcca
+@@OLD@@
+dex:3}
+#wrap
+@@NEW@@
+dex:3}
+#xhT{position:absolute;display:none;z-index:4;pointer-events:none;height:24px;box-sizing:border-box;padding:9px 9px 0;font:12px/12px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,sans-serif;color:#fff;background:#2a2e39;border-radius:0 0 2px 2px;white-space:nowrap}
+#xhT::before{content:"";position:absolute;top:0;left:var(--tx,50%);width:1px;height:5px;background:#fff}
+#wrap
+@@END@@
+@@OLD@@
+):null});
+
+/* -
+@@NEW@@
+):null;showXhT(p&&p.point&&p.logical!=null&&p.time===undefined?Math.round(p.logical):null)});
+/* 봉이 아직 없는 곳의 십자선 시간 라벨 */
+const xhT=document.createElement('div');xhT.id='xhT';wrap.appendChild(xhT);let xhTon=false;
+function futT(i){const n=bars.length;if(!n)return null;if(i>n-1)return bars[n-1].time+(i-(n-1))*S.tf;if(i<0)return bars[0].time+i*S.tf;return null}
+function showXhT(i){try{const t=i==null?null:futT(i),x=t==null?null:ts.logicalToCoordinate(i);if(x==null){if(xhTon){xhT.style.display='none';xhTon=false}return}const lw=chart.priceScale('left').width(),W=el.clientWidth-lw-chart.priceScale('right').width();xhT.textContent=fmtT(t);xhT.style.display='block';xhTon=true;const w=xhT.offsetWidth,L=Math.max(0,Math.min(W-w,Math.floor(x-w/2)));xhT.style.left=(lw+L)+'px';xhT.style.top=(el.clientHeight-ts.height())+'px';xhT.style.setProperty('--tx',Math.round(x-L)+'px')}catch(e){xhT.style.display='none';xhTon=false}}
+
+/* -
+@@END@@
+@@OLD@@
+h(x){}}menuG
+@@NEW@@
+h(x){}showXhT(null)}menuG
+@@END@@
