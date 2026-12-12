@@ -45,6 +45,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke
 #wrap{position:relative;flex:1;min-width:0;overflow:hidden;touch-action:none}
 #chart{position:absolute;inset:0}
 #ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+#xhT{position:absolute;display:none;z-index:4;pointer-events:none;height:24px;box-sizing:border-box;padding:9px 9px 0;font:12px/12px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,sans-serif;color:#fff;background:#2a2e39;border-radius:0 0 2px 2px;white-space:nowrap}
+#xhT::before{content:"";position:absolute;top:0;left:var(--tx,50%);width:1px;height:5px;background:#fff}
 #wrap.hov canvas{cursor:move!important}#wrap.draw canvas{cursor:crosshair!important}
 #legend,.plg{position:absolute;left:8px;z-index:4;pointer-events:none;font-size:12px;max-width:calc(100% - 96px)}
 #legend{top:6px}
@@ -542,7 +544,11 @@ function updLegend(){
   for(const o of R){if(!o.vEl)continue;const v=o.vals(i);o.vEl.innerHTML=v.map((x,j)=>`<span style="color:${o.cols[j]}">${o.fmt(x)}</span>`).join('')}
 }
 function placePlg(){const pn=chart.panes();document.querySelectorAll('.plg').forEach(d=>{let y=0;const k=+d.dataset.pane;for(let j=0;j<k&&j<pn.length;j++)y+=pn[j].getHeight()+1;d.style.top=(y+4)+'px'})}
-chart.subscribeCrosshairMove(p=>{hoverI=p&&p.point&&p.logical!=null?Math.round(p.logical):null});
+chart.subscribeCrosshairMove(p=>{hoverI=p&&p.point&&p.logical!=null?Math.round(p.logical):null;showXhT(p&&p.point&&p.logical!=null&&p.time===undefined?Math.round(p.logical):null)});
+/* 봉이 아직 없는 곳의 십자선 시간 라벨 */
+const xhT=document.createElement('div');xhT.id='xhT';wrap.appendChild(xhT);let xhTon=false;
+function futT(i){const n=bars.length;if(!n)return null;if(i>n-1)return bars[n-1].time+(i-(n-1))*S.tf;if(i<0)return bars[0].time+i*S.tf;return null}
+function showXhT(i){try{const t=i==null?null:futT(i),x=t==null?null:ts.logicalToCoordinate(i);if(x==null){if(xhTon){xhT.style.display='none';xhTon=false}return}const lw=chart.priceScale('left').width(),W=el.clientWidth-lw-chart.priceScale('right').width();xhT.textContent=fmtT(t);xhT.style.display='block';xhTon=true;const w=xhT.offsetWidth,L=Math.max(0,Math.min(W-w,Math.floor(x-w/2)));xhT.style.left=(lw+L)+'px';xhT.style.top=(el.clientHeight-ts.height())+'px';xhT.style.setProperty('--tx',Math.round(x-L)+'px')}catch(e){xhT.style.display='none';xhTon=false}}
 
 /* ---------- 좌표 ---------- */
 const ov=$('#ov'),ctx=ov.getContext('2d');let DPR=1;
@@ -854,7 +860,7 @@ function setScale(m){S.scale=m;saveS();chart.priceScale('right').applyOptions({m
 /* 가격 알림 */
 let actx=null;
 function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}}
-document.addEventListener('touchstart',e=>{if(xhPinned&&!(e.target.closest&&e.target.closest('.menu'))){xhPinned=false;try{chart.clearCrosshairPosition()}catch(x){}}menuGuard=false;lpFired=0;swallowUntil=0;unlockAudio();if(e.target.closest&&!e.target.closest('.menu,button'))closeMenus()},{passive:true,capture:true});document.addEventListener('mousedown',()=>{menuGuard=false;unlockAudio()},{capture:true});
+document.addEventListener('touchstart',e=>{if(xhPinned&&!(e.target.closest&&e.target.closest('.menu'))){xhPinned=false;try{chart.clearCrosshairPosition()}catch(x){}showXhT(null)}menuGuard=false;lpFired=0;swallowUntil=0;unlockAudio();if(e.target.closest&&!e.target.closest('.menu,button'))closeMenus()},{passive:true,capture:true});document.addEventListener('mousedown',()=>{menuGuard=false;unlockAudio()},{capture:true});
 function beep(){if(!S.snd||!actx)return;try{const t0=actx.currentTime+.02;[[0,880],[.22,880],[.44,1175]].forEach(([dt,f])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+dt);g.gain.exponentialRampToValueAtTime(.28,t0+dt+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+dt+.19);o.connect(g);g.connect(actx.destination);o.start(t0+dt);o.stop(t0+dt+.21)})}catch(e){}}
 function askNotif(){try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{if($('#modal').style.display==='flex'&&setOpen)openSettings()})}catch(e){}}
 function notify(title,body){try{if(!('Notification'in window)||Notification.permission!=='granted')return;const o={body,icon:'icon-192.png',badge:'icon-192.png',tag:'sonar-alert',renotify:true,vibrate:[200,100,200]};
